@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Collin Simulator</title>
+<style>
+:root{--ink:#14231b;--bottle:#1d4a34;--label:#f2e6c4;--brass:#d39a3a;--red:#c43d2b;--wall:#2a5a45;--slab:Rockwell,"Roboto Slab","Bookman Old Style",Georgia,serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--ink);color:var(--label);font:16px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#game{height:100dvh;display:flex;flex-direction:column}
+header{padding:10px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}
+#brand{font:700 14px/1.3 var(--slab);color:#ffd07a}
+#venue{font:700 20px/1.1 var(--slab)}
+#stats{font-variant-numeric:tabular-nums;font-size:14px;display:flex;gap:14px;align-items:center}
+#stats b{font-size:18px}
+#mute{background:none;border:1px solid #ffffff55;border-radius:4px;padding:3px 8px;font-size:13px}
+.meters{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.meter{font-size:13px}
+.meter p{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.bar{height:14px;background:#0008;border-radius:3px;overflow:hidden;margin-top:3px;position:relative}
+.fill{height:100%;width:100%;transform-origin:left;transform:scaleX(0);transition:transform .15s}
+#outF{background:var(--red)}#buzF{background:var(--brass)}
+#buzB::after{content:"";position:absolute;left:55%;width:30%;inset-block:0;border-inline:2px solid #fff;background:#ffffff22}
+#stage{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--wall);transition:background .5s}
+#stage>svg{position:absolute;inset:0;width:100%;height:100%}
+#bubble{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:max-content;max-width:min(560px,92%);background:var(--label);color:var(--ink);font:700 18px/1.25 var(--slab);padding:10px 16px;border-radius:10px;text-align:center;opacity:0;transition:opacity .2s}
+#bubble.on{opacity:1}
+#float{position:absolute;left:50%;top:62%;font:700 34px var(--slab);pointer-events:none;color:#fff;text-shadow:0 2px 0 #0009;opacity:0;white-space:nowrap}
+#shelf{position:absolute;left:10px;bottom:6px;display:flex;flex-wrap:wrap-reverse;gap:2px;width:110px}
+#shelf i{width:11px;height:32px;background:#2f7a50;clip-path:polygon(32% 0,68% 0,68% 30%,100% 45%,100% 100%,0 100%,0 45%,32% 30%)}
+#controls{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+#lines{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.line{background:var(--label);color:var(--ink);border:0;border-radius:6px;padding:10px 12px;min-height:70px;text-align:left;font-weight:600;font-size:15px;box-shadow:0 3px 0 #a9966388}
+.line:hover{background:#fff6dc}.line:active{transform:translateY(2px)}
+.line:disabled{opacity:.45}
+.line small{opacity:.6;margin-right:5px}
+#row{display:flex;gap:9px;padding-right:160px;min-height:54px}
+#drink{background:var(--bottle);border:2px solid var(--brass);border-radius:6px;font:700 17px var(--slab);padding:0 20px;white-space:nowrap}
+#drink:active{transform:translateY(2px)}
+#say{flex:1;display:flex;min-width:0}
+#say input{flex:1;min-width:0;background:#0006;border:1px solid #ffffff55;border-right:0;border-radius:6px 0 0 6px;padding:0 12px;user-select:text;-webkit-user-select:text}
+#say input::placeholder{color:#cfc9b0}
+#say button{background:var(--red);border:0;border-radius:0 6px 6px 0;padding:0 16px;font-weight:700;color:#fff}
+#ray{position:fixed;right:14px;bottom:12px;z-index:50;width:146px;height:54px;border:0;border-radius:27px;background:#e9b44c;color:var(--ink);font:700 18px var(--slab);box-shadow:0 3px 12px #0008}
+#ray:hover{background:#ffd07a}
+#ray.ring{animation:ring .12s infinite alternate}
+@keyframes ring{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+#call{position:fixed;right:14px;bottom:78px;z-index:50;width:min(310px,calc(100vw - 28px));background:#0d1511;border:2px solid var(--brass);border-radius:14px;padding:14px;visibility:hidden;pointer-events:none;opacity:0;transition:opacity .2s}
+#call.on{visibility:visible;opacity:1}
+#call b{font-family:var(--slab)}#call em{display:block;color:#ffd07a;font-style:normal;font-weight:700;margin-top:6px}
+#over{position:fixed;inset:0;z-index:20;background:#0f1d16f2;display:flex;overflow:auto;padding:24px 20px 90px}
+#over[hidden]{display:none}
+#card{margin:auto;max-width:540px;background:var(--label);color:var(--ink);padding:28px;border-radius:8px;box-shadow:inset 0 0 0 5px var(--label),inset 0 0 0 7px var(--bottle)}
+#card h1{font:700 clamp(30px,7vw,46px)/1 var(--slab);margin-bottom:12px}
+#card p,#card ul{margin-bottom:12px}#card ul{padding-left:20px}
+#card button{background:var(--bottle);color:var(--label);border:0;border-radius:6px;padding:13px 24px;font:700 18px var(--slab)}
+#card .opts{clear:both;display:grid;gap:9px}#card .opts button{text-align:left;font-size:16px}
+#card svg{width:110px;height:110px;float:right;margin:0 0 8px 12px}
+#card svg.bill{width:150px;height:165px}
+#stage>#billBg{inset:auto auto 0 4%;width:auto;height:min(80%,400px)}
+@media(max-width:900px){#stage>#billBg{display:none}}
+#collin{transform-origin:200px 420px}
+#drinkArm{display:none}
+.drinking #drinkArm{display:block}.drinking #restArm{display:none}
+.talking #mouth{animation:talk .13s infinite alternate}
+#mouth{transform-origin:200px 180px}
+@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1.7)}}
+.angry .h{animation:hop .18s infinite alternate}
+.h:nth-child(even){animation-delay:.09s!important}
+@keyframes hop{to{transform:translateY(-9px)}}
+@media(max-width:680px){
+ #lines{grid-template-columns:minmax(0,1fr);gap:7px}.line{min-height:46px;padding:7px 11px;font-size:14px}
+ #row{flex-wrap:wrap}#say{flex:none;width:calc(100% + 160px);height:42px;order:-1}#drink{flex:1;height:54px}
+ #brand{font-size:12px;white-space:nowrap}#venue{font-size:16px}#stats{gap:9px}#stats b{font-size:16px} #bubble{font-size:16px}#shelf{width:60px}
+}
+@media(max-height:560px) and (min-width:681px){.line{min-height:0;font-size:13px}header{padding-block:5px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="game">
+<header>
+ <div><div id="brand">The Collin Simulator</div><div id="venue"></div></div>
+ <div id="stats"><span>Time <b id="time">0</b></span><span>Score <b id="score">0</b></span><button id="mute">Sound on</button></div>
+ <div class="meters">
+  <div class="meter"><p><span>Outrage</span><span id="outT"></span></p><div class="bar"><div class="fill" id="outF"></div></div></div>
+  <div class="meter"><p><span>Jameson</span><span id="buzT"></span></p><div class="bar" id="buzB"><div class="fill" id="buzF"></div></div></div>
+ </div>
+</header>
+<div id="stage">
+<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Collin, a heavyset man, bald on top with hair on the sides, holding a bottle of Jameson">
+ <defs><g id="bottle"><path d="M-5 0H5V32Q18 40 18 54V112H-18V54Q-18 40-5 32Z" fill="#2c7a4d" stroke="#14231b" stroke-width="2.5"/><rect x="-6" y="-3" width="12" height="13" fill="#d39a3a"/><rect x="-17" y="62" width="34" height="34" fill="#f2e6c4"/><text y="82" text-anchor="middle" font-size="7" font-weight="700" font-family="Georgia,serif" fill="#7d2418">JAMESON</text></g></defs>
+ <g id="collin" stroke="#14231b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M62 430Q48 262 148 224H252Q352 262 338 430Z" fill="#e8e2d2"/>
+  <path d="M200 236V430" fill="none"/><path d="M182 240Q172 330 184 420M218 240Q228 330 216 420" fill="none" stroke-width="1.5" opacity=".35"/>
+  <g fill="#14231b"><circle cx="207" cy="280" r="3"/><circle cx="207" cy="320" r="3"/><circle cx="207" cy="360" r="3"/></g>
+  <path d="M244 300q14-6 20 4q6 14-8 14q-16-2-12-18" fill="#b9793a" stroke="none" opacity=".55"/>
+  <path d="M92 285Q48 320 72 366Q96 392 138 372" fill="none" stroke-width="47"/><path d="M92 285Q48 320 72 366Q96 392 138 372" fill="none" stroke="#e8e2d2" stroke-width="41"/>
+  <circle class="skin" cx="145" cy="370" r="21"/>
+  <path class="skin" d="M150 200Q200 200 250 200L262 232Q200 284 138 232Z"/>
+  <ellipse class="skin" cx="126" cy="142" rx="13" ry="19"/><ellipse class="skin" cx="274" cy="142" rx="13" ry="19"/>
+  <path class="skin" d="M132 128Q132 48 200 48Q268 48 268 128Q280 218 200 222Q120 218 132 128Z"/>
+  <path d="M136 92Q112 88 112 108Q100 116 109 130Q103 144 117 150Q126 158 135 148Q144 122 136 92Z" fill="#6b4a2f"/>
+  <path d="M264 92Q288 88 288 108Q300 116 291 130Q297 144 283 150Q274 158 265 148Q256 122 264 92Z" fill="#6b4a2f"/>
+  <path d="M168 72Q182 58 204 60" stroke="#fff" stroke-width="7" fill="none" opacity=".65"/>
+  <g fill="#fff" stroke-width="2.5"><ellipse cx="174" cy="128" rx="13" ry="12"/><ellipse cx="226" cy="128" rx="13" ry="12"/></g>
+  <g id="pupils" fill="#14231b" stroke="none"><circle cx="176" cy="129" r="5"/><circle cx="224" cy="129" r="5"/></g>
+  <g id="lids" class="skin" stroke-width="2.5"><path d="M160 128Q160 113 174 113Q188 113 188 128Z"/><path d="M212 128Q212 113 226 113Q240 113 240 128Z"/></g>
+  <path d="M156 106L188 112M244 106L212 112" stroke="#6b4a2f" stroke-width="7"/>
+  <ellipse id="nose" cx="200" cy="150" rx="15" ry="12" fill="#e08a72"/>
+  <ellipse id="mouth" cx="200" cy="182" rx="20" ry="8" fill="#5a1a18"/>
+  <path d="M168 209Q200 226 232 209" fill="none" stroke-width="2"/>
+  <g id="restArm"><path d="M306 285Q372 330 340 268" fill="none" stroke-width="47"/><use href="#bottle" x="342" y="170"/><path d="M306 285Q372 330 340 268" fill="none" stroke="#e8e2d2" stroke-width="41"/><circle class="skin" cx="342" cy="252" r="21"/></g>
+  <g id="drinkArm"><path d="M306 285Q382 260 290 160" fill="none" stroke-width="47"/><path d="M306 285Q382 260 290 160" fill="none" stroke="#e8e2d2" stroke-width="41"/><use href="#bottle" transform="translate(208 178) rotate(-112)"/><circle class="skin" cx="280" cy="150" r="20"/></g>
+ </g>
+</svg>
+<svg id="crowd" viewBox="0 0 800 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<div id="shelf" aria-label="Empty bottles"></div>
+<div id="bubble" aria-live="polite"></div><div id="float"></div>
+</div>
+<div id="controls">
+ <div id="lines"></div>
+ <div id="row"><button id="drink">Drink Jameson</button>
+ <form id="say"><input id="own" maxlength="140" autocomplete="off" placeholder="Or type your own insult" aria-label="Type your own insult"><button>Say it</button></form></div>
+</div>
+</div>
+<div id="call" aria-live="polite"></div>
+<button id="ray">Call Ray</button>
+<div id="over"><div id="card"></div></div>
+<script>
+const $=i=>document.getElementById(i);
+// hot = maximum offence, mild = weak, nice = accidentally decent
+const V=[
+{n:"Amy's House",c:"#2a5a45",hot:["Amy, I've been in bus shelters with a warmer atmosphere.","Amy, your goth friend looks like she's haunting the place, and the ghost has better taste.","I love goth women. Four hours of makeup to look like they've had my week.","Goth women say they're dead inside. Try being married to one of you lot.","My kid brother's Black, and I'm still the one the family doesn't talk about. Look at the rest of you and tell me why.","My kid brother's twelve and he's got a better job than your husband.","Your band isn't getting back together. Nobody noticed it broke up.","That's not a dad bod. Your dad looks great."],mild:["The crisps are a bit stale.","This chair wobbles.","Is that eyeliner or are you just tired?","My kid brother makes better dip."],nice:["Lovely home, Amy.","Goth women have the best boots, honestly.","My kid brother's the best of us, and I'm proud of him.","You've done great things with the place."]},
+{n:"The Christening",c:"#4c6480",hot:["I think they're bad parents.","That baby looks like a retired boxing promoter.","You named him after a mattress company.","Bold of you two to reproduce on purpose.","I give the marriage eighteen months. The baby can see it too.","He's got his father's eyes. Shame, he's got his father's everything.","Dunk him again, the ugly didn't come off."],mild:["Is there parking validation?","Bit loud, isn't he?","These sandwiches are mostly bread.","I had a nap during the hymn."],nice:["What a beautiful little family.","He has your smile.","I brought him a savings bond.","You'll be wonderful parents."]},
+{n:"The HOA Meeting",c:"#7a6a45",hot:["An HOA president is a hall monitor with a mortgage.","Your lawn's perfect because nobody's ever wanted to visit it.","I've put a hot tub out front. I'm in it Tuesdays. Nude.","Your house is beige and it's still the interesting one in the marriage.","I've been feeding the raccoons. They voted. You're out.","I read the bylaws on the toilet. Then I ran out of paper."],mild:["Do we need a meeting for this?","My bins went out early.","I don't love the new mailboxes.","The minutes were too long."],nice:["Thank you all for volunteering.","Your hydrangeas are stunning.","I'd be happy to join a committee.","Sorry about the bins, truly."]},
+{n:"The Office Party",c:"#51456e",hot:["Half of you could be replaced by a spreadsheet, and I'd rather drink with it.","The boss's open door policy is why everyone's leaving through it.","We're not a family. My family has funnier alcoholics.","I've seen your browser history, Greg. We've all seen it.","Nobody's read your weekly newsletter. IT checked. Zero.","Your promotion was a clerical error and you're wearing it like a medal."],mild:["This could've been an email.","The printer's still broken.","Budget wine again, is it?","I don't do karaoke."],nice:["Great quarter, team.","I really admire your leadership.","Let me help you tidy up.","You deserved that promotion."]},
+{n:"The Wedding",c:"#8a4f5c",hot:["I've had bottles that'll last longer than this marriage.","'Best man' is a strong title for what's standing up there.","She could do better. He has done better. I was there.","The vows were moving. I moved to the bar.","That dress is doing more work than the groom ever has.","Save the receipt on the toaster. And on him."],mild:["The chicken was dry.","Long ceremony, that.","I'm not a fan of the DJ.","I was seated near the toilets."],nice:["You two were made for each other.","I'm not crying, you're crying.","To the happy couple!","Your mum looks radiant."]},
+{n:"The Funeral",c:"#39434a",hot:["Only the goth women look happy to be here.","Best he's looked in years.","He owed me forty quid. I'll be checking the pockets.","An open bar would've drawn a bigger crowd. He'd know.","First time he's ever been on time for anything.","He's in a better place. He lived in your spare room, so anywhere is.","If he could see you all here, he'd pretend he wasn't home."],mild:["Bit chilly in here.","Is there a buffet after?","The organist missed a note.","I wore my good shoes for this."],nice:["He was a good friend to me.","I'm so sorry for your loss.","Can I do anything for the family?","He spoke of you often."]}
+];
+const RAY={
+ sober:["Ray: \"Eat the kebab, Collin. The whole kebab.\"","Ray: \"Drink some water. Yes, the clear one.\""],
+ loud:["Ray: \"Put me on speaker.\" You did. It was worse.","Ray: \"Tell them the thing you said at my sister's.\" You tell them."],
+ time:["Ray: \"I've pulled the fire alarm. You owe me.\"","Ray: \"I'll block the car park. Take your time.\""],
+ none:["Ray's voicemail: \"If this is Collin, no.\"","Ray: \"It's four in the morning, Collin.\" It is not.","Ray: \"I'm in the bath.\" He is always in the bath.","Ray picks up, sighs for eleven seconds and hangs up."],
+ idle:["Ray: \"You haven't even done anything yet. What have you done?\"","Ray: \"Whatever it is, I wasn't there.\"","Ray: \"Is this bail or a chat?\""]};
+let S={on:false},best=0,muted=false,ac,ringing=false,callT,cool=0,bubT,drT,used;
+try{best=+localStorage.collinBest||0}catch(e){}
+const pick=a=>a[Math.random()*a.length|0], clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+function tone(f,d=.1,type="square",v=.05,at=0,to){if(muted)return;try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const glug=()=>[0,.13,.26].forEach(a=>tone(190,.1,"sine",.2,a,95));
+const mumble=n=>{for(let i=0;i<n;i++)tone(80+Math.random()*60,.08,"sawtooth",.05,i*.09)};
+const gasp=()=>[300,370,450].forEach(f=>tone(f,.45,"triangle",.05,.25,f*.6));
+
+const mult=()=>S.buzz<25?.5:S.buzz<55?1:S.buzz<85?2:3;
+function slur(t){if(S.buzz<55)return t;const p=S.buzz<85?.3:.65;return t.replace(/[a-z]/gi,c=>Math.random()>p?c:/s/i.test(c)?c+"h":/[aeou]/i.test(c)?c+c.toLowerCase():c)}
+function deal(){
+ const v=V[S.lv];
+ S.opts=["hot","mild","nice"].map(k=>{let a=v[k].filter(x=>!used.has(x));if(!a.length){v[k].forEach(x=>used.delete(x));a=v[k]}return{k,t:pick(a)}}).sort(()=>Math.random()-.5);
+ $("lines").replaceChildren(...S.opts.map((o,i)=>{const b=document.createElement("button"),n=document.createElement("small");b.className="line";n.textContent=i+1;b.append(n,slur(o.t));b.onclick=()=>choose(i);return b}));
+}
+function float(t,c){const f=$("float");f.textContent=t;f.style.color=c;f.animate([{opacity:1,transform:"translate(-50%,0)"},{opacity:1,offset:.6},{opacity:0,transform:"translate(-50%,-70px)"}],1100)}
+function bubble(t,ms=2300){const b=$("bubble");b.textContent=t;b.classList.add("on");clearTimeout(bubT);bubT=setTimeout(()=>b.classList.remove("on"),ms)}
+function speak(t,base){
+ cool=.9;S.turns++;document.querySelectorAll(".line").forEach(b=>b.disabled=true);
+ const g=$("stage");clearTimeout(drT);g.classList.remove("drinking");g.classList.add("talking");setTimeout(()=>g.classList.remove("talking"),850);
+ bubble(slur(t));mumble(8);
+ const pts=Math.round(base>0?base*mult():base);
+ S.out=clamp(S.out+pts,0,100);
+ if(pts>0){S.score+=pts*10;S.said++;if(pts>=12)gasp()}
+ float(pts>0?"+"+pts+" outrage":pts<0?"That was nice. "+pts:"Heard it already",pts>0?"#ffd07a":"#bfe3ff");
+ if(S.out>=100)setTimeout(ban,900),S.on=false;
+}
+function choose(i){if(!S.on||cool>0)return;const o=S.opts[i];if(!o)return;used.add(o.t);speak(o.t,{hot:13,mild:4,nice:-10}[o.k])}
+$("say").onsubmit=e=>{e.preventDefault();const t=$("own").value.trim();if(!S.on||cool>0||!t)return;
+ const key=t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,""),caps=(t.match(/\p{Lu}/gu)||[]).length>t.length*.5;
+ const base=S.own.has(key)?0:Math.min(14,4+t.length/10+(caps?3:0)+Math.min(3,t.split("!").length-1));
+ S.own.add(key);$("own").value="";$("own").blur();speak(t,base)};
+function drink(){
+ if(!S.on)return;
+ S.buzz+=9;S.sw++;S.score+=10;glug();
+ const g=$("stage");g.classList.add("drinking");clearTimeout(drT);drT=setTimeout(()=>g.classList.remove("drinking"),650);
+ if(S.sw%5==0){S.bot++;S.score+=100;$("shelf").append(document.createElement("i"));float("Bottle "+S.bot+" finished","#9be0b6")}
+ if(S.buzz>=100){S.buzz=100;end("Blackout","Collin took one swig too many and is now asleep in a potted plant.")}
+}
+function ray(){
+ if(ringing)return;ringing=true;$("ray").classList.add("ring");
+ show("Calling Ray...");for(const a of[0,.35])tone(440,.25,"sine",.08,a),tone(480,.25,"sine",.08,a);
+ setTimeout(()=>{ringing=false;$("ray").classList.remove("ring");
+  if(!S.on)return show(pick(RAY.idle));
+  if(S.fav<1)return show(pick(RAY.none),"No favours left. You get one per venue.");
+  S.fav--;const left=" Favours left: "+S.fav;
+  if(S.buzz>70){S.buzz-=30;show(pick(RAY.sober),"Jameson down 30."+left)}
+  else if(S.t<13){S.t+=12;show(pick(RAY.time),"12 more seconds."+left)}
+  else{S.out=Math.min(100,S.out+25);S.score+=100;show(pick(RAY.loud),"Outrage up 25."+left);if(S.out>=100){S.on=false;setTimeout(ban,1200)}}
+ },900)}
+function show(t,x){const c=$("call"),b=document.createElement("b");b.textContent=t;c.replaceChildren(b);if(x){const e=document.createElement("em");e.textContent=x;c.append(e)}c.style.bottom=($("over").hidden?$("controls").offsetHeight+10:78)+"px";c.classList.add("on");clearTimeout(callT);callT=setTimeout(()=>c.classList.remove("on"),4200)}
+
+function card(h,html,btn,fn){$("call").classList.remove("on");$("card").innerHTML=`<h1>${h}</h1>${html}<button>${btn}</button>`;$("over").hidden=false;const b=$("card").querySelector("button");b.onclick=()=>{$("over").hidden=true;b.blur();fn()};b.focus()}
+// Kenzie always turns up after the 3rd remark, then at random. The best reply depends on the mood.
+const KFACE='<svg viewBox="0 0 110 110" aria-hidden="true" stroke="#14231b" stroke-width="3" stroke-linecap="round"><path d="M12 112q4-32 43-32t43 32z" fill="#c43d2b"/><circle cx="55" cy="50" r="31" fill="#e6b48e"/><path d="M23 52Q18 12 55 13Q92 12 87 52Q72 40 62 27Q48 42 23 52Z" fill="#d39a3a"/><path d="M36 47l12 4M74 47l-12 4M45 69q10-6 20 0" fill="none"/><circle cx="44" cy="57" r="2"/><circle cx="66" cy="57" r="2"/></svg>';
+const KENZIE=[
+ {t:"Kenzie is filming you and says, \"Go on, Collin. Say that again for the group chat.\"",win:0,r:["You say it again, louder, with hand gestures. The group chat has 400 people in it.","Kenzie films the swig too. It gets a sad piano soundtrack.","You wave politely. Kenzie deletes the video. Nobody wants that."]},
+ {t:"Kenzie sits down heavily and says, \"Is that bottle just for you, or what?\"",win:1,r:["Kenzie has heard worse from you, and says so, at length.","You share the bottle. Kenzie stands on a chair and backs up everything you've said.","Kenzie didn't want manners. Kenzie wanted whiskey."]},
+ {t:"Kenzie blocks your way and says, \"I bet you can't be nice for ten seconds.\"",win:2,r:["You lasted zero seconds. Kenzie collects the winnings.","You drink instead of answering. Kenzie counts that as a loss.","You are so eerily charming that the whole room panics."]}];
+function kenzie(){
+ S.on=false;S.kAt=S.turns;$("call").classList.remove("on");const k=pick(KENZIE);tone(520,.12);tone(390,.25,"square",.05,.13);
+ $("card").innerHTML=KFACE+`<h1>Kenzie appears!</h1><p>${k.t}</p><div class="opts"><button>Insult Kenzie</button><button>Offer Kenzie some Jameson</button><button>Be polite to Kenzie</button></div>`;$("over").hidden=false;
+ $("card").querySelectorAll("button").forEach((b,i)=>{b.onclick=()=>{
+  const w=i===k.win;if(w)S.score+=300;if(i===1)S.buzz=Math.max(0,S.buzz-10);
+  // Capped below 100 so the final blow is always one of Collin's own.
+  S.out=clamp(S.out+(w?25:-15),0,Math.max(S.out,95));render();
+  card(w?"Kenzie approves":"Kenzie wins",`<p>${k.r[i]}</p><p><b>${w?"Outrage up, and 300 points.":"Outrage down 15."}${i===1?" Jameson down 10.":""}</b></p>`,"Back to it",()=>{S.on=true})}});
+}
+// Uncle Bill always turns up after the 6th remark, then now and again.
+const BILL=`<path d="M8 222Q2 128 48 112L82 100H118L152 112Q198 128 192 222Z" fill="#20262b"/><path d="M8 160Q-2 190 10 222H42Q50 180 40 150ZM192 160Q202 190 190 222H158Q150 180 160 150Z" fill="#d9a27c"/><path d="M42 222Q48 185 40 152M158 222Q152 185 160 152M100 132V205M58 158Q80 178 99 162Q120 178 142 158" fill="none"/><path d="M76 82V106Q100 126 124 106V82Z" fill="#d9a27c"/><path d="M62 48Q62 14 100 14Q138 14 138 48V74Q136 104 100 108Q64 104 62 74Z" fill="#d9a27c"/><path d="M60 58Q52 6 100 6Q148 6 140 58Q136 34 122 32Q100 38 78 32Q64 34 60 58Z" fill="#111"/><path d="M80 82Q100 70 120 82L118 98Q100 118 82 98Z" fill="#111"/><path d="M90 88H110" stroke="#c98a74" stroke-width="5"/><path d="M72 50H92M108 50H128" stroke="#111" stroke-width="6"/><path d="M100 56L96 69H104" fill="none"/><circle cx="83" cy="60" r="2.5"/><circle cx="117" cy="60" r="2.5"/>`;
+const billSvg=a=>`<svg ${a} viewBox="-4 0 208 222" stroke="#14231b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${BILL}</svg>`;
+$("crowd").insertAdjacentHTML("beforebegin",billSvg('id="billBg"'));
+const BILLSAYS=["\"I've met better people in prison.\" Nobody knew Uncle Bill had been to prison.","\"Collin's right.\" Two words. Three people leave in tears.","\"I know what you all did in 1998.\" The colour drains from the room.","\"I didn't come here for any of you.\" He goes back to looking at the wall."];
+function bill(){
+ S.on=false;S.bAt=S.turns;$("call").classList.remove("on");tone(90,.7,"sine",.2);
+ $("card").innerHTML=billSvg('class="bill"')+`<h1>Uncle Bill</h1><p>Uncle Bill hasn't said much all night.</p><div class="opts"><button>Ask Uncle Bill what he thinks</button><button>Slide Uncle Bill a Jameson</button><button>Insult Uncle Bill</button></div>`;$("over").hidden=false;
+ [()=>{S.out=Math.max(S.out,Math.min(95,S.out+30));S.score+=300;return["Uncle Bill speaks",pick(BILLSAYS),"Outrage up, and 300 points."]},
+  ()=>{S.t+=10;S.buzz=Math.max(0,S.buzz-10);return["Uncle Bill nods","He drinks it in one and stands in front of the door. Nobody is throwing you out yet.","10 more seconds. Jameson down 10."]},
+  ()=>{S.out=Math.max(0,S.out-20);return["Uncle Bill stands up","He says nothing. He just stands up. You apologise to him, then to everyone else.","Outrage down 20."]}
+ ].forEach((f,i)=>$("card").querySelectorAll("button")[i].onclick=()=>{const[h,t,x]=f();render();card(h,`<p>${t}</p><p><b>${x}</b></p>`,"Back to it",()=>{S.on=true})});
+}
+function start(){used=new Set;S={on:false,lv:0,out:0,buzz:20,sw:0,bot:0,score:0,said:0,turns:0,kAt:0,bAt:0,fav:2,own:new Set};$("shelf").replaceChildren();venue()}
+function venue(){S.out=0;S.t=45-S.lv*2;S.buzz=Math.min(S.buzz,60);cool=0;$("venue").textContent=V[S.lv].n;$("stage").style.background=V[S.lv].c;$("bubble").classList.remove("on");deal();S.on=true;render()}
+function ban(){
+ const v=V[S.lv].n,bonus=Math.ceil(S.t)*10;S.score+=bonus;S.lv++;S.fav++;tone(330,.15);tone(440,.15,"square",.05,.15);tone(660,.3,"square",.05,.3);
+ if(S.lv>=V.length)return end("Banned everywhere","Six venues, six lifetime bans. There is nowhere left to offend. Collin has won.");
+ card("Thrown out!",`<p>Collin is banned for life from <b>${v}</b>. Time bonus: ${bonus}.</p><p>Ray owes you one more favour. Next stop: <b>${V[S.lv].n}</b>.</p>`,"Keep going",venue)}
+function end(h,p){S.on=false;const rec=S.score>best;if(rec){best=S.score;try{localStorage.collinBest=best}catch(e){}}
+ render();setTimeout(()=>card(h,`<p>${p}</p><ul><li>Score: <b>${S.score}</b>${rec?" (new best)":", best "+best}</li><li>Bottles of Jameson: <b>${S.bot}</b></li><li>Offensive remarks: <b>${S.said}</b></li><li>Lifetime bans: <b>${S.lv}</b></li></ul>`,"Play again",start),700)}
+
+const heads=[40,125,215,310,400,490,585,675,760];
+function skin(k){return`rgb(${240-k*12|0},${190-k*90|0},${160-k*85|0})`}
+$("crowd").innerHTML=heads.map((x,i)=>{const s=["#a5693f","#e6b48e","#7a4a2d","#f0c6a4"][i%4],y=366+i%3*9,h=["#2b2019","#8b5a2b","#c9c3b4"][i%3];return`<g class="h"><path d="M${x-42} 430q2-50 42-50t42 50z" fill="${["#22362c","#3b2b3f","#4a3626"][i%3]}"/><circle cx="${x}" cy="${y}" r="25" fill="${s}"/><path d="M${x-26} ${y}a26 27 0 0 1 52 0q-26-18-52 0" fill="${h}"/><circle class="rage" cx="${x}" cy="${y}" r="25" fill="#d8301c" opacity="0"/><g stroke="#14231b" stroke-width="3" fill="none" stroke-linecap="round"><path class="br" /><path class="mo"/></g><circle cx="${x-9}" cy="${y+3}" r="2.6"/><circle cx="${x+9}" cy="${y+3}" r="2.6"/></g>`}).join("");
+const rage=document.querySelectorAll(".rage"),br=document.querySelectorAll(".br"),mo=document.querySelectorAll(".mo"),skins=document.querySelectorAll(".skin");
+function render(){
+ const o=S.out||0,b=S.buzz||0,k=b/100,a=o/100;
+ $("outF").style.transform=`scaleX(${a})`;$("buzF").style.transform=`scaleX(${k})`;$("buzF").style.background=b>=85?"var(--red)":"";
+ $("outT").textContent=Math.round(o)+"%";$("buzT").textContent=b<25?"Too sober, x0.5":b<55?"Warming up, x1":b<85?"Sweet spot, x2":"Careful! x3";
+ $("time").textContent=Math.max(0,Math.ceil(S.t||0));$("score").textContent=S.score||0;
+ skins.forEach(e=>e.style.fill=skin(k));$("nose").style.fill=`rgb(224,${138-k*90|0},${114-k*70|0})`;
+ $("lids").style.transform=`translateY(${k*4-4}px)`;$("lids").style.opacity=k>.3?1:0;
+ $("stage").classList.toggle("angry",o>65);
+ heads.forEach((x,i)=>{const y=366+i%3*9;rage[i].setAttribute("opacity",a*.55);br[i].setAttribute("d",`M${x-15} ${y-5-a*3}L${x-5} ${y-5+a*4}M${x+15} ${y-5-a*3}L${x+5} ${y-5+a*4}`);mo[i].setAttribute("d",`M${x-8} ${y+13}q8 ${6-a*14} 16 0`)});
+}
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let last=performance.now();
+function tick(n){
+ const dt=Math.min(.1,(n-last)/1000);last=n;
+ if(!calm)$("collin").style.transform=`rotate(${Math.sin(n/600)*(S.buzz||0)/16}deg)`;
+ // The clock stops while the player is typing an insult.
+ if(S.on&&!document.hidden){
+  if(cool>0&&(cool-=dt)<=0){deal();if(S.kAt?S.turns-S.kAt>4&&Math.random()<.15:S.turns>=3)kenzie();else if(S.bAt?S.turns-S.bAt>6&&Math.random()<.12:S.turns>=6)bill()}
+  if(S.on&&document.activeElement!==$("own")){S.t-=dt;S.buzz=Math.max(0,S.buzz-dt*2);S.out=Math.max(0,S.out-dt*(1+S.lv*.25));
+   if(S.t<=0)end("Nobody minded",`Time ran out at ${V[S.lv].n} and people described Collin as "actually quite pleasant". Devastating.`)}
+  render()}
+ requestAnimationFrame(tick)}
+$("drink").onclick=drink;$("ray").onclick=ray;
+$("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"Sound off":"Sound on"};
+addEventListener("keydown",e=>{if(e.target===$("own")){if(e.key==="Escape")$("own").blur();return}if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if("123".includes(k))choose(k-1);else if(k==="d")drink();else if(k==="r")ray()});
+render();requestAnimationFrame(tick);
+card("The Collin Simulator",`<p>Offend everyone. Drink the Jameson. Get banned for life from six venues.</p><ul><li><b>Insult the room</b> until Outrage hits 100%. Pick the worst line of the three, or type your own. Avoid being nice by accident.</li><li><b>Drink</b> to multiply the damage. Stay in the marked zone. Hit the end of the bar and Collin blacks out.</li><li><b>Watch for Kenzie</b>, who turns up after your third remark and at random after that.</li><li><b>Mind Uncle Bill.</b> He's the quiet one.</li><li><b>Call Ray</b> whenever you like. He'll do a few favours, then he'll stop picking up.</li></ul><p>Keys: 1, 2, 3 to speak, D to drink, R for Ray.</p>`,"Start drinking",start);
+</script>
+</body></html>
