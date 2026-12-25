@@ -231,7 +231,19 @@ function bill(){
   ()=>{S.out=Math.max(0,S.out-20);return["Uncle Bill stands up","He says nothing. He just stands up. You apologise to him, then to everyone else.","Outrage down 20."]}
  ].forEach((f,i)=>$("card").querySelectorAll("button")[i].onclick=()=>{const[h,t,x]=f();render();card(h,`<p>${t}</p><p><b>${x}</b></p>`,"Back to it",()=>{S.on=true})});
 }
-function start(){used=new Set;S={on:false,lv:0,out:0,buzz:20,sw:0,bot:0,score:0,said:0,turns:0,kAt:0,bAt:0,fav:2,own:new Set};$("shelf").replaceChildren();venue()}
+// The kid brother always turns up after the 9th remark. He is twelve and he wins every argument.
+const KIDFACE='<svg viewBox="0 0 110 110" aria-hidden="true" stroke="#14231b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 112q4-30 39-30t39 30z" fill="#e9b44c"/><path d="M42 83q13 12 26 0" fill="none"/><path d="M27 50Q22 14 55 14Q88 14 83 50Z" fill="#1c1512"/><circle cx="27" cy="56" r="6" fill="#7a4a2d"/><circle cx="83" cy="56" r="6" fill="#7a4a2d"/><path d="M29 46Q30 32 55 32Q80 32 81 46V58Q79 84 55 84Q31 84 29 58Z" fill="#7a4a2d"/><path d="M37 45l12 1M73 41l-12 3M46 69q11 7 19-3" fill="none"/><circle cx="44" cy="55" r="2.5"/><circle cx="66" cy="55" r="2.5"/></svg>';
+const KIDSAYS=["Collin, your hairline left and took the good parts of you with it.","Collin, I did a school project on endangered things. I used your liver.","Collin, you're the reason Mum says I was the planned one.","Collin, you've been thrown out of more places than I've been to."];
+const KIDROOM=["\"I'm twelve and I've got better things to do than this. You're all here on purpose.\"","\"Collin's the worst person I know, and he still didn't want to come and see you.\"","\"Which one of you is the fun one? No, take your time.\""];
+function brother(){
+ S.on=false;S.kbAt=S.turns;$("call").classList.remove("on");tone(660,.1);tone(880,.18,"square",.05,.11);
+ $("card").innerHTML=KIDFACE+`<h1>Your kid brother!</h1><p>He looks you up and down and says, "${pick(KIDSAYS)}"</p><div class="opts"><button>Roast him back</button><button>Point him at the room</button><button>Hide the bottle</button></div>`;$("over").hidden=false;
+ [()=>{S.out=Math.max(0,S.out-15);return["He destroys you","You get four words in. He has a list. The whole room is on his side, and somebody films it.","Outrage down 15."]},
+  ()=>{S.out=Math.max(S.out,Math.min(95,S.out+30));S.score+=300;return["He gets it from you",pick(KIDROOM),"Outrage up, and 300 points."]},
+  ()=>{S.t+=8;S.buzz=Math.max(0,S.buzz-15);return["He already saw it","He has already told Mum. He makes you drink a pint of water while he watches.","8 more seconds. Jameson down 15."]}
+ ].forEach((f,i)=>$("card").querySelectorAll("button")[i].onclick=()=>{const[h,t,x]=f();render();card(h,`<p>${t}</p><p><b>${x}</b></p>`,"Back to it",()=>{S.on=true})});
+}
+function start(){used=new Set;S={on:false,lv:0,out:0,buzz:20,sw:0,bot:0,score:0,said:0,turns:0,kAt:0,bAt:0,kbAt:0,fav:2,own:new Set};$("shelf").replaceChildren();venue()}
 function venue(){S.out=0;S.t=45-S.lv*2;S.buzz=Math.min(S.buzz,60);cool=0;$("venue").textContent=V[S.lv].n;$("stage").style.background=V[S.lv].c;$("bubble").classList.remove("on");deal();S.on=true;render()}
 function ban(){
  const v=V[S.lv].n,bonus=Math.ceil(S.t)*10;S.score+=bonus;S.lv++;S.fav++;tone(330,.15);tone(440,.15,"square",.05,.15);tone(660,.3,"square",.05,.3);
@@ -261,7 +273,7 @@ function tick(n){
  if(!calm)$("collin").style.transform=`rotate(${Math.sin(n/600)*(S.buzz||0)/16}deg)`;
  // The clock stops while the player is typing an insult.
  if(S.on&&!document.hidden){
-  if(cool>0&&(cool-=dt)<=0){deal();if(S.kAt?S.turns-S.kAt>4&&Math.random()<.15:S.turns>=3)kenzie();else if(S.bAt?S.turns-S.bAt>6&&Math.random()<.12:S.turns>=6)bill()}
+  if(cool>0&&(cool-=dt)<=0){deal();if(S.kAt?S.turns-S.kAt>4&&Math.random()<.15:S.turns>=3)kenzie();else if(S.bAt?S.turns-S.bAt>6&&Math.random()<.12:S.turns>=6)bill();else if(S.kbAt?S.turns-S.kbAt>6&&Math.random()<.12:S.turns>=9)brother()}
   if(S.on&&document.activeElement!==$("own")){S.t-=dt;S.buzz=Math.max(0,S.buzz-dt*2);S.out=Math.max(0,S.out-dt*(1+S.lv*.25));
    if(S.t<=0)end("Nobody minded",`Time ran out at ${V[S.lv].n} and people described Collin as "actually quite pleasant". Devastating.`)}
   render()}
@@ -270,6 +282,6 @@ $("drink").onclick=drink;$("ray").onclick=ray;
 $("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"Sound off":"Sound on"};
 addEventListener("keydown",e=>{if(e.target===$("own")){if(e.key==="Escape")$("own").blur();return}if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if("123".includes(k))choose(k-1);else if(k==="d")drink();else if(k==="r")ray()});
 render();requestAnimationFrame(tick);
-card("The Collin Simulator",`<p>Offend everyone. Drink the Jameson. Get banned for life from six venues.</p><ul><li><b>Insult the room</b> until Outrage hits 100%. Pick the worst line of the three, or type your own. Avoid being nice by accident.</li><li><b>Drink</b> to multiply the damage. Stay in the marked zone. Hit the end of the bar and Collin blacks out.</li><li><b>Watch for Kenzie</b>, who turns up after your third remark and at random after that.</li><li><b>Mind Uncle Bill.</b> He's the quiet one.</li><li><b>Call Ray</b> whenever you like. He'll do a few favours, then he'll stop picking up.</li></ul><p>Keys: 1, 2, 3 to speak, D to drink, R for Ray.</p>`,"Start drinking",start);
+card("The Collin Simulator",`<p>Offend everyone. Drink the Jameson. Get banned for life from six venues.</p><ul><li><b>Insult the room</b> until Outrage hits 100%. Pick the worst line of the three, or type your own. Avoid being nice by accident.</li><li><b>Drink</b> to multiply the damage. Stay in the marked zone. Hit the end of the bar and Collin blacks out.</li><li><b>Watch for Kenzie</b>, who turns up after your third remark and at random after that.</li><li><b>Mind Uncle Bill.</b> He's the quiet one.</li><li><b>Your kid brother</b> is twelve and he will end you.</li><li><b>Call Ray</b> whenever you like. He'll do a few favours, then he'll stop picking up.</li></ul><p>Keys: 1, 2, 3 to speak, D to drink, R for Ray.</p>`,"Start drinking",start);
 </script>
 </body></html>
